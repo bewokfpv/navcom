@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>CRUD User - NavCom</title>
+</head>
+<body>
+
+    <h2>Tambah User</h2>
+    <form id="addUserForm">
+        <input type="text" id="nama" placeholder="Nama" required />
+        <input type="text" id="kelas" placeholder="Kelas" required />
+        <button type="submit">Tambah</button>
+    </form>
+
+    <hr />
+
+    <h2>Daftar User</h2>
+    <table border="1" cellpadding="8">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nama</th>
+                <th>Kelas</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
+        <tbody id="userTable"></tbody>
+    </table>
+
+    <script>
+        // Karena file ini diserve dari public/, domainnya sama (http://127.0.0.1:8000)
+        const API_URL = "/api/user";
+
+        // GET data
+        function loadUsers() {
+            fetch(API_URL)
+                .then(res => res.json())
+                .then(data => {
+                    let rows = "";
+                    data.forEach(user => {
+                        rows += `
+                            <tr>
+                                <td>${user.id}</td>
+                                <td><input value="${user.nama}" id="nama-${user.id}" /></td>
+                                <td><input value="${user.kelas}" id="kelas-${user.id}" /></td>
+                                <td>
+                                    <button onclick="updateUser(${user.id})">Update</button>
+                                    <button onclick="deleteUser(${user.id})">Delete</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    document.getElementById("userTable").innerHTML = rows;
+                });
+        }
+        loadUsers();
+
+        // POST / create
+        document.getElementById("addUserForm").addEventListener("submit", function(e) {
+            e.preventDefault();
+            const nama = document.getElementById("nama").value;
+            const kelas = document.getElementById("kelas").value;
+
+            fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ nama, kelas })
+            })
+            .then(res => res.json())
+            .then(() => {
+                loadUsers();
+                document.getElementById("addUserForm").reset();
+            });
+        });
+
+        // PUT / update
+        function updateUser(id) {
+            const nama = document.getElementById("nama-" + id).value;
+            const kelas = document.getElementById("kelas-" + id).value;
+
+            fetch(`${API_URL}/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ nama, kelas })
+            })
+            .then(res => res.json())
+            .then(() => loadUsers());
+        }
+
+        // DELETE
+        function deleteUser(id) {
+            fetch(`${API_URL}/${id}`, { method: "DELETE" })
+            .then(res => res.json())
+            .then(() => loadUsers());
+        }
+    </script>
+
+</body>
+</html>
